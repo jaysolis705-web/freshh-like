@@ -33,6 +33,7 @@ object SceneCompositor {
         customSprites: Map<ActorRole, Bitmap> = emptyMap(),
         externalClipFrameProvider: ((sceneIndex: Int, localTimeMs: Double) -> Bitmap?)? = null
     ) {
+        if (width <= 1f || height <= 1f) return
         if (scenes.isEmpty()) {
             canvas.drawColor(Color.parseColor("#0D0F17"))
             return

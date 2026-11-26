@@ -185,10 +185,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     directScriptInitialized = true
                 }
                 val loaded = withContext(Dispatchers.IO) {
-                    CharacterSpriteProcessor.loadCustomSpritesMap(
-                        paths = st.customSpritePaths,
-                        stickerOutline = st.spriteStickerOutline
-                    )
+                    runCatching {
+                        CharacterSpriteProcessor.loadCustomSpritesMap(
+                            paths = st.customSpritePaths,
+                            stickerOutline = st.spriteStickerOutline
+                        )
+                    }.getOrDefault(emptyMap())
                 }
                 allocatedSpriteBitmaps.addAll(loaded.values)
                 _previewCustomSprites.value = loaded
@@ -748,6 +750,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _isLoadingVideos.value = true
             try {
                 _savedVideos.value = galleryRepo.querySavedVideos()
+            } catch (_: Exception) {
+                _savedVideos.value = emptyList()
             } finally {
                 _isLoadingVideos.value = false
             }

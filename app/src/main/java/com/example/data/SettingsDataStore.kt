@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -14,10 +15,12 @@ import com.example.model.PronunciationEntry
 import com.example.model.ScriptSourceMode
 import com.example.model.StudioSettings
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.IOException
 import java.util.UUID
 
 val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(
@@ -59,7 +62,15 @@ class SettingsDataStore(private val context: Context) {
     private fun cleanCredential(raw: String?): String =
         raw.orEmpty().replace("\r", "").replace("\n", "").trim()
 
-    val settingsFlow: Flow<StudioSettings> = context.settingsDataStore.data.map { prefs ->
+    val settingsFlow: Flow<StudioSettings> = context.settingsDataStore.data
+        .catch { e ->
+            if (e is IOException) {
+                emit(emptyPreferences())
+            } else {
+                throw e
+            }
+        }
+        .map { prefs ->
         val templates = parseTemplates(prefs[Keys.PROMPT_TEMPLATES_JSON])
         val activeId = prefs[Keys.ACTIVE_PROMPT_ID]
             ?.takeIf { id -> templates.any { it.id == id } }

@@ -103,7 +103,7 @@ object ProceduralBackdropGenerator {
 
         val vigPaint = Paint().apply {
             shader = RadialGradient(
-                w * 0.5f, h * 0.48f, h * 0.65f,
+                w * 0.5f, h * 0.48f, (h * 0.65f).coerceAtLeast(1f),
                 intArrayOf(0x00000000, 0x229B8E78),
                 floatArrayOf(0.65f, 1f),
                 Shader.TileMode.CLAMP

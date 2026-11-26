@@ -49,7 +49,7 @@ object WorldFxAndCaptionRenderer {
             // Procedural dark vignette
             val vigPaint = Paint().apply {
                 shader = RadialGradient(
-                    w * 0.5f, h * 0.45f, h * 0.62f,
+                    w * 0.5f, h * 0.45f, (h * 0.62f).coerceAtLeast(1f),
                     intArrayOf(0x00000000, 0xCC050509.toInt()),
                     floatArrayOf(0.45f, 1f),
                     Shader.TileMode.CLAMP

@@ -22,61 +22,77 @@ class VideoGalleryRepository(private val context: Context) {
 
     suspend fun querySavedVideos(): List<SavedVideoItem> = withContext(Dispatchers.IO) {
         val items = mutableListOf<SavedVideoItem>()
-        val collection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
-        } else {
-            MediaStore.Video.Media.EXTERNAL_CONTENT_URI
-        }
-
-        val projection = mutableListOf(
-            MediaStore.Video.Media._ID,
-            MediaStore.Video.Media.DISPLAY_NAME,
-            MediaStore.Video.Media.DURATION,
-            MediaStore.Video.Media.SIZE,
-            MediaStore.Video.Media.DATE_ADDED
-        )
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            projection.add(MediaStore.Video.Media.RELATIVE_PATH)
-        } else {
-            @Suppress("DEPRECATION")
-            projection.add(MediaStore.Video.Media.DATA)
-        }
-
-        val selection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            "${MediaStore.Video.Media.RELATIVE_PATH} LIKE ?"
-        } else {
-            @Suppress("DEPRECATION")
-            "${MediaStore.Video.Media.DATA} LIKE ?"
-        }
-        val selectionArgs = arrayOf("%$ALBUM_SUBDIR%")
-        val sortOrder = "${MediaStore.Video.Media.DATE_ADDED} DESC"
-
-        context.contentResolver.query(
-            collection,
-            projection.toTypedArray(),
-            selection,
-            selectionArgs,
-            sortOrder
-        )?.use { cursor ->
-            val idCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media._ID)
-            val nameCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DISPLAY_NAME)
-            val durCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DURATION)
-            val sizeCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.SIZE)
-            val dateCol = cursor.getColumnIndexOrThrow(MediaStore.Video.Media.DATE_ADDED)
-
-            while (cursor.moveToNext()) {
-                val id = cursor.getLong(idCol)
-                val uri = ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id)
-                items.add(
-                    SavedVideoItem(
-                        uri = uri,
-                        displayName = cursor.getString(nameCol) ?: "toonforge_$id.mp4",
-                        durationMs = cursor.getLong(durCol),
-                        sizeBytes = cursor.getLong(sizeCol),
-                        dateAddedSec = cursor.getLong(dateCol)
-                    )
-                )
+        try {
+            val collection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
+            } else {
+                MediaStore.Video.Media.EXTERNAL_CONTENT_URI
             }
+
+            val projection = mutableListOf(
+                MediaStore.Video.Media._ID,
+                MediaStore.Video.Media.DISPLAY_NAME,
+                MediaStore.Video.Media.DURATION,
+                MediaStore.Video.Media.SIZE,
+                MediaStore.Video.Media.DATE_ADDED
+            )
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                projection.add(MediaStore.Video.Media.RELATIVE_PATH)
+            } else {
+                @Suppress("DEPRECATION")
+                projection.add(MediaStore.Video.Media.DATA)
+            }
+
+            val selection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                "${MediaStore.Video.Media.RELATIVE_PATH} LIKE ?"
+            } else {
+                @Suppress("DEPRECATION")
+                "${MediaStore.Video.Media.DATA} LIKE ?"
+            }
+            val selectionArgs = arrayOf("%$ALBUM_SUBDIR%")
+            val sortOrder = "${MediaStore.Video.Media.DATE_ADDED} DESC"
+
+            context.contentResolver.query(
+                collection,
+                projection.toTypedArray(),
+                selection,
+                selectionArgs,
+                sortOrder
+            )?.use { cursor ->
+                val idCol = cursor.getColumnIndex(MediaStore.Video.Media._ID)
+                if (idCol < 0) return@use
+                val nameCol = cursor.getColumnIndex(MediaStore.Video.Media.DISPLAY_NAME)
+                val durCol = cursor.getColumnIndex(MediaStore.Video.Media.DURATION)
+                val sizeCol = cursor.getColumnIndex(MediaStore.Video.Media.SIZE)
+                val dateCol = cursor.getColumnIndex(MediaStore.Video.Media.DATE_ADDED)
+
+                while (cursor.moveToNext()) {
+                    val id = cursor.getLong(idCol)
+                    val uri = ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id)
+                    val displayName = if (nameCol >= 0) {
+                        cursor.getString(nameCol) ?: "toonforge_$id.mp4"
+                    } else {
+                        "toonforge_$id.mp4"
+                    }
+                    val durationMs = if (durCol >= 0) cursor.getLong(durCol) else 0L
+                    val sizeBytes = if (sizeCol >= 0) cursor.getLong(sizeCol) else 0L
+                    val dateAddedSec = if (dateCol >= 0) cursor.getLong(dateCol) else 0L
+
+                    items.add(
+                        SavedVideoItem(
+                            uri = uri,
+                            displayName = displayName,
+                            durationMs = durationMs,
+                            sizeBytes = sizeBytes,
+                            dateAddedSec = dateAddedSec
+                        )
+                    )
+                }
+            }
+        } catch (_: SecurityException) {
+            return@withContext emptyList()
+        } catch (_: Exception) {
+            return@withContext emptyList()
         }
         items
     }

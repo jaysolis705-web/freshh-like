@@ -1471,18 +1471,24 @@ private fun LiveCanvasPreviewCard(
                     .border(2.dp, selectedStyle.accentColor.copy(alpha = 0.65f), RoundedCornerShape(16.dp))
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    drawIntoCanvas { canvas ->
-                        SceneCompositor.drawFrame(
-                            canvas = canvas.nativeCanvas,
-                            width = size.width,
-                            height = size.height,
-                            scenes = activeScenes,
-                            style = selectedStyle,
-                            currentMs = previewTimeMs,
-                            fallbackBackdropCache = viewModel.previewBackdropCache,
-                            productionMode = productionMode,
-                            customSprites = customSprites
-                        )
+                    if (size.width > 1f && size.height > 1f) {
+                        drawIntoCanvas { canvas ->
+                            runCatching {
+                                SceneCompositor.drawFrame(
+                                    canvas = canvas.nativeCanvas,
+                                    width = size.width,
+                                    height = size.height,
+                                    scenes = activeScenes,
+                                    style = selectedStyle,
+                                    currentMs = previewTimeMs,
+                                    fallbackBackdropCache = viewModel.previewBackdropCache,
+                                    productionMode = productionMode,
+                                    customSprites = customSprites
+                                )
+                            }.onFailure {
+                                canvas.nativeCanvas.drawColor(android.graphics.Color.parseColor("#0D0F17"))
+                            }
+                        }
                     }
                 }
             }
