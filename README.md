@@ -10,11 +10,15 @@ On-device 1080x1920 30fps Tagalog animated storytelling studio built with Kotlin
 
 ## Building Locally (Android Studio / CLI)
 
-1. Restore the debug signing keystore once after cloning:
+1. Ensure `debug.keystore` exists once after cloning (restores from `debug.keystore.base64` if present, or generates a standard Android debug keystore):
    ```bash
-   base64 -d debug.keystore.base64 > debug.keystore
+   if [ -f debug.keystore.base64 ]; then
+     base64 -d debug.keystore.base64 > debug.keystore
+   else
+     keytool -genkeypair -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+   fi
    ```
-2. Open in Android Studio (AGP / Gradle 9.3.1) or run unit tests and build the debug APK via Gradle CLI:
+2. Open in Android Studio (Gradle 9.3.1 / JDK 17+) or run unit tests and build the debug APK via Gradle CLI:
    ```bash
    gradle :app:testDebugUnitTest :app:assembleDebug
    ```
@@ -22,4 +26,4 @@ On-device 1080x1920 30fps Tagalog animated storytelling studio built with Kotlin
 
 ## GitHub Actions CI
 
-Pushing to `main` or `master` automatically runs `.github/workflows/android-build.yml`, executes `:app:testDebugUnitTest`, builds `app-debug.apk`, and attaches it as a downloadable workflow artifact (`toonforge-tagalog-debug-apk`).
+Pushing to `main` or `master` automatically runs `.github/workflows/android-build.yml`, provisions `debug.keystore`, executes `:app:testDebugUnitTest`, builds `app-debug.apk`, and attaches it as a downloadable workflow artifact (`toonforge-tagalog-debug-apk`).
